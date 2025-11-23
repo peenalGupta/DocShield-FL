@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: hacksecuredoc-backend
+    ports:
+      - "8000:8000"
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+      - ./runs:/app/runs
+    environment:
+      - FL_SERVER_ADDRESS=0.0.0.0
+      - FL_SERVER_PORT=8080
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+    command: python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
+
+  client1:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: hacksecuredoc-client1
+    volumes:
+      - ./data:/app/data
+    environment:
+      - FL_SERVER_ADDRESS=backend
+      - FL_SERVER_PORT=8080
+    command: python -m backend.fl.client_main --cid client1 --data-file client1_data.json --model-type distilbert --server-address backend:8080
+    depends_on:
+      - backend
+
+  client2:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: hacksecuredoc-client2
+    volumes:
+      - ./data:/app/data
+    environment:
+      - FL_SERVER_ADDRESS=backend
+      - FL_SERVER_PORT=8080
+    command: python -m backend.fl.client_main --cid client2 --data-file client2_data.json --model-type distilbert --server-address backend:8080
+    depends_on:
+      - backend
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: hacksecuredoc-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_BASE=http://localhost:8000
+    depends_on:
+      - backend
+
